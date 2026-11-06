@@ -109,7 +109,7 @@ def kotlin_string(s: str, indent: str, chunk: int = 80) -> str:
     return line
 
 
-def path_call(d: str, indent: str) -> str:
+def path_call(d: str, indent: str, filled: bool = False) -> str:
     single = f'{indent}    pathData = addPathNodes("{d}"),'
     if len(single) <= 120:
         path_data = single + "\n"
@@ -120,6 +120,15 @@ def path_call(d: str, indent: str) -> str:
             f"{indent}        addPathNodes(\n"
             f"{str_line},\n"
             f"{indent}        ),\n"
+        )
+    if filled:
+        # 实心图标:用 fill 而非 stroke。Muse 图标集默认全线性,
+        # 仅少数主操作图标(如 send)刻意用填充强调——由源 icons.json 的 fill 属性标记。
+        return (
+            f"{indent}addPath(\n"
+            + path_data
+            + f"{indent}    fill = SolidColor(Color(0xFF000000)),\n"
+            f"{indent})\n"
         )
     return (
         f"{indent}addPath(\n"
@@ -154,6 +163,7 @@ def convert_icon(name: str, body: str) -> str:
         else:
             d = a["d"]
         transform = a.get("transform")
+        filled = (a.get("fill", "").strip().lower() in ("currentcolor", "#000", "#000000", "black"))
         if transform:
             tm = TRANSFORM_RE.search(transform)
             if not tm:  # pragma: no cover
@@ -166,10 +176,10 @@ def convert_icon(name: str, body: str) -> str:
                 f"                pivotY = {n(float(py))}f,\n"
                 f"            ) {{\n"
             )
-            body_parts.append(path_call(d, indent="                "))
+            body_parts.append(path_call(d, indent="                ", filled=filled))
             body_parts.append("            }\n")
         else:
-            body_parts.append(path_call(d, indent="            "))
+            body_parts.append(path_call(d, indent="            ", filled=filled))
 
     val = camel(name)
     out: list[str] = []

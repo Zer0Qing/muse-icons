@@ -22,6 +22,13 @@ SVG_TEMPLATE = (
     "  {body}\n</svg>\n"
 )
 
+# 实心图标模板:少数主操作图标(如 send)刻意用填充强调,不使用描边。
+# 由源 icons.json 中 path 的 fill 属性标记触发。
+SVG_FILL_TEMPLATE = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">\n'
+    "  {body}\n</svg>\n"
+)
+
 PREVIEW_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,8 +87,10 @@ def main() -> None:
     svg_dir.mkdir(exist_ok=True)
     for name, body in icons.items():
         pretty = body.replace("'", '"').replace("/><", "/>\n  <")
+        # 含 fill 标记的图标用填充模板,其余用描边模板
+        template = SVG_FILL_TEMPLATE if "fill=" in body else SVG_TEMPLATE
         (svg_dir / f"{name}.svg").write_text(
-            SVG_TEMPLATE.format(body=pretty), encoding="utf-8"
+            template.format(body=pretty), encoding="utf-8"
         )
 
     preview_dir = ROOT / "docs"
